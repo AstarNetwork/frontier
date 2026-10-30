@@ -33,6 +33,10 @@ mod proof_size_test {
 		ACCOUNT_STORAGE_PROOF_SIZE, IS_EMPTY_CHECK_PROOF_SIZE, WRITE_PROOF_SIZE,
 	};
 	use frame_support::traits::StorageInfoTrait;
+
+	/// Proof size the runner records upfront for every execution (#244).
+	const UPFRONT_METADATA_READ: u64 = ACCOUNT_CODES_METADATA_PROOF_SIZE;
+
 	// pragma solidity ^0.8.2;
 	// contract Callee {
 	//     // ac4c25b2
@@ -181,7 +185,8 @@ mod proof_size_test {
 			let write_cost = WRITE_PROOF_SIZE;
 			let is_empty_check = IS_EMPTY_CHECK_PROOF_SIZE;
 			let nonce_increases = ACCOUNT_BASIC_PROOF_SIZE * 2;
-			let expected_proof_size = write_cost + is_empty_check + nonce_increases;
+			let expected_proof_size =
+				UPFRONT_METADATA_READ + write_cost + is_empty_check + nonce_increases;
 
 			let actual_proof_size = result
 				.weight_info
@@ -241,11 +246,12 @@ mod proof_size_test {
 			let read_account_metadata = ACCOUNT_CODES_METADATA_PROOF_SIZE as usize;
 			let is_empty_check = (IS_EMPTY_CHECK_PROOF_SIZE * 2) as usize;
 			let increase_nonce = (ACCOUNT_BASIC_PROOF_SIZE * 3) as usize;
-			let expected_proof_size = ((read_account_metadata * 2)
-				+ reading_contract_len
-				+ reading_main_contract_len
-				+ is_empty_check
-				+ increase_nonce) as u64;
+			let expected_proof_size = UPFRONT_METADATA_READ
+				+ ((read_account_metadata * 2)
+					+ reading_contract_len
+					+ reading_main_contract_len
+					+ is_empty_check
+					+ increase_nonce) as u64;
 
 			let actual_proof_size = result
 				.weight_info
@@ -301,11 +307,12 @@ mod proof_size_test {
 			let is_empty_check = IS_EMPTY_CHECK_PROOF_SIZE as usize;
 			let increase_nonce = ACCOUNT_BASIC_PROOF_SIZE as usize;
 			let reading_main_contract_len = AccountCodes::<Test>::get(call_contract_address).len();
-			let expected_proof_size = (basic_account_size
-				+ read_account_metadata
-				+ reading_main_contract_len
-				+ is_empty_check
-				+ increase_nonce) as u64;
+			let expected_proof_size = UPFRONT_METADATA_READ
+				+ (basic_account_size
+					+ read_account_metadata
+					+ reading_main_contract_len
+					+ is_empty_check
+					+ increase_nonce) as u64;
 
 			let actual_proof_size = result
 				.weight_info
@@ -352,7 +359,8 @@ mod proof_size_test {
 
 			let reading_main_contract_len =
 				AccountCodes::<Test>::get(call_contract_address).len() as u64;
-			let expected_proof_size = reading_main_contract_len
+			let expected_proof_size = UPFRONT_METADATA_READ
+				+ reading_main_contract_len
 				+ ACCOUNT_STORAGE_PROOF_SIZE
 				+ ACCOUNT_CODES_METADATA_PROOF_SIZE
 				+ IS_EMPTY_CHECK_PROOF_SIZE
@@ -403,7 +411,8 @@ mod proof_size_test {
 
 			let reading_main_contract_len =
 				AccountCodes::<Test>::get(call_contract_address).len() as u64;
-			let expected_proof_size = reading_main_contract_len
+			let expected_proof_size = UPFRONT_METADATA_READ
+				+ reading_main_contract_len
 				+ WRITE_PROOF_SIZE
 				+ ACCOUNT_CODES_METADATA_PROOF_SIZE
 				+ ACCOUNT_STORAGE_PROOF_SIZE
@@ -524,11 +533,12 @@ mod proof_size_test {
 				AccountCodes::<Test>::get(subcall_contract_address).len();
 			// In order to do the subcall, we need to check metadata 3 times -
 			// one for each contract + one for the call opcode -, load two bytecodes - caller and callee.
-			let expected_proof_size = ((read_account_metadata * 2)
-				+ reading_callee_contract_len
-				+ reading_main_contract_len
-				+ is_empty_check
-				+ increase_nonce) as u64;
+			let expected_proof_size = UPFRONT_METADATA_READ
+				+ ((read_account_metadata * 2)
+					+ reading_callee_contract_len
+					+ reading_main_contract_len
+					+ is_empty_check
+					+ increase_nonce) as u64;
 
 			let actual_proof_size = result
 				.weight_info
@@ -596,7 +606,9 @@ mod proof_size_test {
 			let fake_contract_code = vec![0; config.create_contract_limit.expect("a value")];
 			AccountCodes::<Test>::insert(fake_contract_address, fake_contract_code);
 
-			let gas_limit: u64 = 700_000;
+			// 800_000 gas => 28_571 bytes of proof size (ratio 28), enough for the
+			// ~25_000 bytes this transfer records, including the upfront metadata read.
+			let gas_limit: u64 = 800_000;
 			let weight_limit = FixedGasWeightMapping::<Test>::gas_to_weight(gas_limit, true);
 
 			let result = <Test as Config>::Runner::call(
