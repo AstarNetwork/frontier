@@ -194,33 +194,33 @@ impl TransactionRequest {
 	///
 	/// This is an estimate based on message RLP length plus signature overhead. It is used as
 	/// a lightweight RPC pre-check, not as an exact post-signing boundary check.
-	/// We convert the request to its transaction message type and use `encoded_len()`.
+	/// We convert the request to its transaction message type and use its RLP-encoded length.
 	///
 	/// Reference:
 	/// - geth: <https://github.com/ethereum/go-ethereum/blob/master/core/types/transaction.go> (`tx.Size()`)
 	/// - reth: <https://github.com/paradigmxyz/reth/blob/main/crates/transaction-pool/src/traits.rs> (`PoolTransaction::encoded_length()`)
 	/// - alloy: <https://github.com/alloy-rs/alloy/blob/main/crates/consensus/src/transaction/eip1559.rs> (`rlp_encoded_fields_length()`)
 	pub fn encoded_length(&self) -> usize {
-		// Convert to transaction message and use the ethereum crate's encoded_len()
+		// Convert to transaction message and measure its RLP encoding
 		let message: Option<TransactionMessage> = self.clone().into();
 
 		match message {
 			Some(TransactionMessage::Legacy(msg)) => {
 				// Legacy: RLP([nonce, gasPrice, gasLimit, to, value, data, v, r, s])
 				// v is variable (27/28 or chainId*2+35/36), r and s are 32 bytes each
-				msg.encoded_len() + Self::SIGNATURE_RLP_OVERHEAD
+				rlp::encode(&msg).len() + Self::SIGNATURE_RLP_OVERHEAD
 			}
 			Some(TransactionMessage::EIP2930(msg)) => {
 				// EIP-2930: 0x01 || RLP([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, yParity, r, s])
-				1 + msg.encoded_len() + Self::SIGNATURE_RLP_OVERHEAD
+				1 + rlp::encode(&msg).len() + Self::SIGNATURE_RLP_OVERHEAD
 			}
 			Some(TransactionMessage::EIP1559(msg)) => {
 				// EIP-1559: 0x02 || RLP([chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gasLimit, to, value, data, accessList, yParity, r, s])
-				1 + msg.encoded_len() + Self::SIGNATURE_RLP_OVERHEAD
+				1 + rlp::encode(&msg).len() + Self::SIGNATURE_RLP_OVERHEAD
 			}
 			Some(TransactionMessage::EIP7702(msg)) => {
 				// EIP-7702: 0x04 || RLP([chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gasLimit, to, value, data, accessList, authorizationList, yParity, r, s])
-				1 + msg.encoded_len() + Self::SIGNATURE_RLP_OVERHEAD
+				1 + rlp::encode(&msg).len() + Self::SIGNATURE_RLP_OVERHEAD
 			}
 			None => {
 				// Fallback for invalid/incomplete requests - use conservative estimate
