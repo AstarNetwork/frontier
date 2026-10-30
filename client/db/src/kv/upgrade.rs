@@ -353,12 +353,12 @@ fn ensure_rocksdb_has_v3_columns(db_path: &Path) -> UpgradeResult<()> {
 	opts.create_if_missing(true);
 	opts.create_missing_column_families(true);
 
-	let cf_descriptors = (0..V3_NUM_COLUMNS)
-		.map(|i| rocksdb::ColumnFamilyDescriptor::new(format!("col{i}"), rocksdb::Options::default()));
+	let cf_descriptors = (0..V3_NUM_COLUMNS).map(|i| {
+		rocksdb::ColumnFamilyDescriptor::new(format!("col{i}"), rocksdb::Options::default())
+	});
 
-	let db = rocksdb::DB::open_cf_descriptors(&opts, db_path, cf_descriptors).map_err(|err| {
-		io::Error::other(format!("Failed to add rocksdb column (v2->v3): {err}"))
-	})?;
+	let db = rocksdb::DB::open_cf_descriptors(&opts, db_path, cf_descriptors)
+		.map_err(|err| io::Error::other(format!("Failed to add rocksdb column (v2->v3): {err}")))?;
 
 	// Flush and release the RocksDB lock before the migration reopens the
 	// database through kvdb-rocksdb.
