@@ -30,7 +30,7 @@ use fc_rpc_core::types::*;
 use fp_rpc::{EthereumRuntimeRPCApi, TransactionStatus};
 
 use crate::{
-	eth::{rich_block_build, BlockInfo, Eth},
+	eth::{empty_block_from, rich_block_build, BlockInfo, Eth},
 	internal_err,
 };
 
@@ -124,7 +124,26 @@ where
 		let mut rich_block =
 			match rich_block_or_none(block, statuses, block_hash, full, base_fee, false) {
 				Some(rich_block) => rich_block,
-				None => return Ok(None),
+				// Preserve original fix from bf47d4b49e94fcffbfe3896f4570577cdc40573d: if block data is missing but we have a
+				// block number, synthesize an empty block rather than returning None.
+				None => {
+					if let BlockNumberOrHash::Num(block_number) = number_or_hash {
+						let eth_block = empty_block_from(block_number.into());
+						let eth_hash = H256::from_slice(
+							keccak_256(&rlp::encode(&eth_block.header)).as_slice(),
+						);
+						return Ok(Some(rich_block_build(
+							eth_block,
+							Default::default(),
+							Some(eth_hash),
+							full,
+							None,
+							false,
+						)));
+					} else {
+						return Ok(None);
+					}
+				}
 			};
 
 		let substrate_hash = H256::from_slice(substrate_hash.as_ref());
