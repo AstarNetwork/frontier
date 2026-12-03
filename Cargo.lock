@@ -2926,7 +2926,7 @@ dependencies = [
 [[package]]
 name = "evm"
 version = "0.43.4"
-source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#a656db9050c65170b050360c3fa66c0fd8bf226a"
+source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#16b84c10b080cc9efa2e855c5b959cef5bd4ec0a"
 dependencies = [
  "auto_impl",
  "environmental",
@@ -2946,7 +2946,7 @@ dependencies = [
 [[package]]
 name = "evm-core"
 version = "0.43.0"
-source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#a656db9050c65170b050360c3fa66c0fd8bf226a"
+source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#16b84c10b080cc9efa2e855c5b959cef5bd4ec0a"
 dependencies = [
  "parity-scale-codec",
  "primitive-types",
@@ -2957,7 +2957,7 @@ dependencies = [
 [[package]]
 name = "evm-gasometer"
 version = "0.43.0"
-source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#a656db9050c65170b050360c3fa66c0fd8bf226a"
+source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#16b84c10b080cc9efa2e855c5b959cef5bd4ec0a"
 dependencies = [
  "environmental",
  "evm-core",
@@ -2968,7 +2968,7 @@ dependencies = [
 [[package]]
 name = "evm-runtime"
 version = "0.43.0"
-source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#a656db9050c65170b050360c3fa66c0fd8bf226a"
+source = "git+https://github.com/rust-ethereum/evm.git?branch=v0.x#16b84c10b080cc9efa2e855c5b959cef5bd4ec0a"
 dependencies = [
  "auto_impl",
  "environmental",
