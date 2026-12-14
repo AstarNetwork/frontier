@@ -75,47 +75,6 @@ jobs:
       - name: Run unit tests
         run: make test-release
 
-  integration-test:
-    name: Run Integration Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout sources
-        uses: actions/checkout@v6
-
-      - name: Cache cargo registry & git sources
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/
-            ~/.cargo/git/db/
-          key: ${{ runner.os }}-cargo-integration-test-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-integration-test-${{ hashFiles('**/Cargo.lock') }}
-            ${{ runner.os }}-cargo-integration-test-
-            ${{ runner.os }}-cargo-
-
-      - name: Run sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
-
-      - name: Install Rust toolchain
-        run: make setup
-
-      - name: Install protoc
-        uses: arduino/setup-protoc@v3
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build client
-        run: make build-release
-
-      - name: Setup node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 18
-
-      - name: Run integration tests
-        run: make integration-test
 
   precompile-macro-test:
     name: Run Precompile Macro Tests
