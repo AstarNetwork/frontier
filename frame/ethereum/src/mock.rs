@@ -111,7 +111,14 @@ impl pallet_evm::Config for Test {
 	type TransactionGasLimit = TransactionGasLimit;
 	type GasLimitStorageGrowthRatio = GasLimitStorageGrowthRatio;
 	type Timestamp = Timestamp;
+
+	// Keep EIP-7702 enabled here so its tests still cover the code path.
+	fn config() -> &'static evm::Config {
+		&EIP7702_CONFIG
+	}
 }
+
+static EIP7702_CONFIG: evm::Config = evm::Config::osaka();
 
 #[derive_impl(crate::config_preludes::TestDefaultConfig)]
 impl Config for Test {
