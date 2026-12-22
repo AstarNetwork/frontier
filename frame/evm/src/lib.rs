@@ -647,6 +647,7 @@ pub mod pallet {
 				TransactionValidationError::TransactionGasLimitExceedsCap => {
 					Error::<T>::TransactionGasLimitExceedsCap
 				}
+				TransactionValidationError::Eip7702Disabled => Error::<T>::Undefined,
 				TransactionValidationError::UnknownError => Error::<T>::Undefined,
 			}
 		}

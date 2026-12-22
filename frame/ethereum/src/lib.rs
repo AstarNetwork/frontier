@@ -1202,6 +1202,9 @@ impl From<TransactionValidationError> for InvalidTransactionWrapper {
 					TransactionValidationError::TransactionGasLimitExceedsCap as u8,
 				))
 			}
+			TransactionValidationError::Eip7702Disabled => InvalidTransactionWrapper(
+				InvalidTransaction::Custom(TransactionValidationError::Eip7702Disabled as u8),
+			),
 			TransactionValidationError::UnknownError => InvalidTransactionWrapper(
 				InvalidTransaction::Custom(TransactionValidationError::UnknownError as u8),
 			),

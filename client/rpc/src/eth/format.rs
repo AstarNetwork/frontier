@@ -53,6 +53,7 @@ impl Geth {
 					VError::InvalidFeeInput => "invalid fee input".into(),
 					VError::EmptyAuthorizationList => "authorization list cannot be empty".into(),
 					VError::AuthorizationListTooLarge => "authorization list too large".into(),
+					VError::Eip7702Disabled => "transaction type not supported".into(),
 					_ => "transaction validation error".into(),
 				},
 				_ => "unknown error".into(),

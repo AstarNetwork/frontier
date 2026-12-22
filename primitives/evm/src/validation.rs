@@ -108,6 +108,8 @@ pub enum TransactionValidationError {
 	/// The transaction gas limit exceeds the configured per-transaction cap.
 	/// This cap is independent of the block gas limit and applies to all transactions.
 	TransactionGasLimitExceedsCap,
+	/// EIP-7702 is disabled in the EVM config, so authorization lists are rejected.
+	Eip7702Disabled,
 }
 
 impl<'config, E: From<TransactionValidationError>> CheckEvmTransaction<'config, E> {
@@ -241,6 +243,10 @@ impl<'config, E: From<TransactionValidationError>> CheckEvmTransaction<'config, 
 	}
 
 	pub fn validate_common(&self) -> Result<&Self, E> {
+		if !self.config.evm_config.has_eip_7702 && !self.transaction.authorization_list.is_empty() {
+			return Err(TransactionValidationError::Eip7702Disabled.into());
+		}
+
 		if self.config.is_transactional {
 			// Try to subtract the proof_size_base_cost from the Weight proof_size limit or fail.
 			// Validate the weight limit can afford recording the proof size cost.
@@ -349,6 +355,7 @@ mod tests {
 		EmptyAuthorizationList,
 		AuthorizationListTooLarge,
 		TransactionGasLimitExceedsCap,
+		Eip7702Disabled,
 		UnknownError,
 	}
 
@@ -376,6 +383,7 @@ mod tests {
 				TransactionValidationError::TransactionGasLimitExceedsCap => {
 					TestError::TransactionGasLimitExceedsCap
 				}
+				TransactionValidationError::Eip7702Disabled => TestError::Eip7702Disabled,
 				TransactionValidationError::UnknownError => TestError::UnknownError,
 			}
 		}
@@ -1134,6 +1142,42 @@ mod tests {
 
 		let res = validator.with_eip7702_authorization_list(false); // Not EIP-7702
 		assert!(res.is_ok());
+	}
+
+	#[test]
+	fn validate_authorization_list_fails_when_eip7702_disabled() {
+		assert!(!crate::EVM_CONFIG.has_eip_7702);
+
+		let validator = CheckEvmTransaction::<TestError>::new(
+			CheckEvmTransactionConfig {
+				evm_config: &crate::EVM_CONFIG,
+				block_gas_limit: U256::from(1_000_000u64),
+				transaction_gas_limit: Some(MAX_TRANSACTION_GAS_LIMIT),
+				base_fee: U256::from(1_000_000_000u128),
+				chain_id: 42u64,
+				is_transactional: false,
+				allow_unprotected_txs: false,
+			},
+			CheckEvmTransactionInput {
+				chain_id: Some(42u64),
+				to: Some(H160::default()),
+				input: vec![],
+				nonce: U256::zero(),
+				gas_limit: U256::from(100_000u64),
+				gas_price: None,
+				max_fee_per_gas: Some(U256::from(1_000_000_000u128)),
+				max_priority_fee_per_gas: Some(U256::from(1_000_000_000u128)),
+				value: U256::zero(),
+				access_list: vec![],
+				authorization_list: vec![(U256::from(42u64), H160::default(), U256::zero(), None)],
+			},
+			None,
+			None,
+		);
+
+		// Also rejected on non-transactional paths such as eth_call.
+		let res = validator.validate_common();
+		assert_eq!(res.unwrap_err(), TestError::Eip7702Disabled);
 	}
 
 	// EIP-7825 Transaction Gas Limit Cap tests
